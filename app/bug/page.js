@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { useApp } from "../App";
 import OptionPicker from "../OptionPicker";
@@ -29,6 +29,8 @@ function Bug({ t }) {
   const [files, setFiles] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [asking, setAsking] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     const warning = sessionStorage.getItem("bt-warning");
@@ -68,6 +70,20 @@ function Bug({ t }) {
     const patch = category === "project" ? switchProject(options, id, t) : { [category]: id };
     run(() => backend.update(t.id, Object.fromEntries(Object.entries(patch).map(([k, v]) => [k, v || null]))));
   };
+
+  async function remove() {
+    setBusy(true);
+    setError("");
+    try {
+      await backend.deleteTickets([t.id]);
+      router.push("/");
+    } catch (e) {
+      setError(e.message);
+      setAsking(false);
+      setBusy(false);
+    }
+    await refresh();
+  }
 
   const send = (e) => {
     e.preventDefault();
@@ -144,6 +160,14 @@ function Bug({ t }) {
             <dt>Báo lúc</dt><dd>{when(t.created_at)}</dd>
             <dt>Cập nhật</dt><dd>{when(t.updated_at)}</dd>
           </dl>
+          {me.is_admin && !asking && <button className="btn" disabled={busy} onClick={() => setAsking(true)}>Xóa bug…</button>}
+          {me.is_admin && asking && (
+            <div className="stack" role="group" aria-label="Xác nhận xóa">
+              <span role="status">Xóa vĩnh viễn bug này cùng bình luận và ảnh? Không khôi phục được.</span>
+              <button className="btn danger" disabled={busy} onClick={remove}>{busy ? "Đang xóa…" : "Xóa bug này"}</button>
+              <button className="btn" disabled={busy} onClick={() => setAsking(false)}>Không xóa</button>
+            </div>
+          )}
         </aside>
       </div>
     </>
