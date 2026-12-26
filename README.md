@@ -6,7 +6,7 @@ Trang để hai người cùng báo bug, nhận bug và theo dõi tiến độ f
 - Mỗi bug có project, nền tảng, loại, ưu tiên, mô tả và ảnh đính kèm. Chỉ project và mô tả là bắt buộc.
 - Mỗi project có danh sách nền tảng và loại riêng, nhập luôn khi tạo project hoặc bỏ trống. Ưu tiên dùng chung. Chọn project trên bảng thì chỉ hiện bug của project đó.
 - Nút bánh răng cạnh mỗi hạng mục để thêm, sửa, xóa, đổi màu và sắp xếp lựa chọn.
-- Chỉ admin xóa được bug: nút **Xóa bug** trên bảng, chọn từng bug hoặc cả cột, hoặc nút xóa trong trang của bug. Xóa rồi không khôi phục được.
+- Chỉ admin xóa được bug: nút **Xóa bug** trên bảng, chọn từng bug hoặc cả cột, hoặc nút xóa trong trang của bug. Xóa project thì bug bên trong mất theo. Xóa rồi không khôi phục được.
 - 3 trạng thái: **Chưa fix → Đang fix → Đã fix**. Lịch sử đổi trạng thái và người fix được ghi tự động.
 
 Trang là web tĩnh (Next.js). Tài khoản, dữ liệu, ảnh và real-time do [Supabase](https://supabase.com) lo.

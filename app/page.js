@@ -13,7 +13,9 @@ const EMPTY = { project: "", platform: "", type: "", priority: "", assignee: "" 
 
 export default function Board() {
   const { tickets, members, options, me, refresh } = useApp();
-  const [f, setF] = useState(() => ({ ...EMPTY, project: lastProject(options) }));
+  const [saved, setF] = useState(() => ({ ...EMPTY, project: lastProject(options) }));
+  // Project đang lọc vừa bị xóa thì coi như chưa lọc.
+  const f = byId(options, saved.project) ? saved : { ...saved, project: "" };
   const [picked, setPicked] = useState(null); // null = xem bình thường, Set = đang chọn bug để xóa
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -30,8 +32,9 @@ export default function Board() {
   const matches = (t, { id, perProject }) => {
     if (!f[id] || t[id] === f[id]) return true;
     const want = byId(options, f[id]);
+    if (!want) return true;
     const has = byId(options, t[id]);
-    return Boolean(perProject && want && has && sameName(want, has));
+    return Boolean(perProject && has && sameName(want, has));
   };
   const shown = tickets
     .filter((t) => CATEGORIES.every((c) => matches(t, c)))
@@ -66,7 +69,7 @@ export default function Board() {
     <>
       <div className="page-head">
         <h1>Bảng bug</h1>
-        <span className="who">{shown.length} / {tickets.filter((t) => !byId(options, f.project) || t.project === f.project).length} bug</span>
+        <span className="who">{shown.length} / {tickets.filter((t) => !f.project || t.project === f.project).length} bug</span>
         {me.is_admin && !picked && tickets.length > 0 && <button className="btn" onClick={() => setPicked(new Set())}>Xóa bug</button>}
       </div>
       {picked && (

@@ -34,7 +34,7 @@ const Colors = ({ value, onChange, label }) => (
 );
 
 function Editor({ category, title, current, onClose }) {
-  const { options, tickets, refresh } = useApp();
+  const { options, tickets, me, refresh } = useApp();
   const { perProject } = byId(CATEGORIES, category);
   const [picked, setPicked] = useState(current || "");
   const project = perProject && byId(options, picked) ? picked : ""; // project vừa bị xóa thì phải chọn lại
@@ -72,11 +72,21 @@ function Editor({ category, title, current, onClose }) {
     if (await run(() => backend.addOption({ category, name: name.trim(), color, sort, project_id: project || null }))) setName("");
   }
 
-  // Xóa project thì nền tảng và loại của nó mất theo, nên phải nói rõ trước khi xóa.
+  const bugsOf = (o) => tickets.filter((t) => t[category] === o.id);
+  // Xóa project thì bug, nền tảng và loại của nó mất theo, nên phải nói rõ trước khi xóa.
   const loses = (o) => {
+    if (category !== "project") return "?";
     const n = (c) => optionsIn(options, c, o.id).length;
-    return category === "project" && n("platform") + n("type") > 0 ? ` cùng ${n("platform")} nền tảng và ${n("type")} loại của nó` : "";
+    const parts = [[bugsOf(o).length, "bug (kèm bình luận, ảnh)"], [n("platform"), "nền tảng"], [n("type"), "loại"]];
+    const text = parts.filter(([count]) => count > 0).map(([count, what]) => `${count} ${what}`).join(", ");
+    return `${text && ` cùng ${text}`}? Không khôi phục được.`;
   };
+  // Database chỉ cho admin xóa bug, nên người khác không xóa được project còn bug.
+  const remove = (o) => run(async () => {
+    const bugs = bugsOf(o);
+    if (bugs.length) await backend.deleteTickets(bugs.map((t) => t.id));
+    await backend.deleteOption(o.id);
+  });
 
   const moveUp = (i) => run(async () => {
     const order = [...list];
@@ -102,7 +112,7 @@ function Editor({ category, title, current, onClose }) {
         {!creating && <ul className="optlist">
           {list.map((o, i) => (
             <Row key={o.id} o={o} first={i === 0} busy={busy} run={run} loses={loses(o)}
-              used={tickets.filter((t) => t[category] === o.id).length} onUp={() => moveUp(i)} />
+              used={category === "project" && me.is_admin ? 0 : bugsOf(o).length} onDelete={() => remove(o)} onUp={() => moveUp(i)} />
           ))}
         </ul>}
         {creating && (
@@ -189,7 +199,7 @@ function Drafts({ title, value, onChange }) {
   );
 }
 
-function Row({ o, first, used, busy, run, loses, onUp }) {
+function Row({ o, first, used, busy, run, loses, onDelete, onUp }) {
   const [name, setName] = useState(o.name);
   const [asking, setAsking] = useState(false);
   useEffect(() => setName(o.name), [o.name]); // người kia vừa đổi tên
@@ -199,8 +209,8 @@ function Row({ o, first, used, busy, run, loses, onUp }) {
   if (asking) {
     return (
       <li className="ask">
-        <span>Xóa “{o.name}”{loses}?</span>
-        <button type="button" className="btn danger" disabled={busy} onClick={() => run(() => backend.deleteOption(o.id)).then(() => setAsking(false))}>Xóa</button>
+        <span>Xóa “{o.name}”{loses}</span>
+        <button type="button" className="btn danger" disabled={busy} onClick={() => onDelete().then(() => setAsking(false))}>Xóa</button>
         <button type="button" className="btn" onClick={() => setAsking(false)}>Giữ lại</button>
       </li>
     );
