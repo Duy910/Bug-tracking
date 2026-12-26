@@ -19,7 +19,7 @@ npm install
 npm run dev
 ```
 
-Mở http://localhost:3000. Khi chưa cấu hình Supabase, trang chạy **chế độ demo**: có bug mẫu, dữ liệu chỉ nằm trong trình duyệt đó. Mở 2 tab với 2 người khác nhau để thử cập nhật trực tiếp.
+Mở http://localhost:3000. Trang cần Supabase mới dùng được: làm bước 1 bên dưới, rồi điền URL và khóa publishable vào `.env.local` và chạy lại `npm run dev`.
 
 ## Đưa lên mạng (miễn phí)
 

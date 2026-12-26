@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { backend, isDemo } from "@/lib/backend";
+import { backend } from "@/lib/backend";
 import { MIN_PASSWORD } from "@/lib/config";
 
 export default function Login() {
@@ -17,7 +17,7 @@ export default function Login() {
           <button type="button" aria-pressed={mode === "in"} onClick={() => go("in")}>Đăng nhập</button>
           <button type="button" aria-pressed={mode === "up"} onClick={() => go("up")}>Tạo tài khoản</button>
         </div>
-        {sentTo ? <Sent email={sentTo} /> : mode === "up" ? <SignUp onDone={setSentTo} /> : isDemo ? <DemoSignIn /> : <SignIn />}
+        {sentTo ? <Sent email={sentTo} /> : mode === "up" ? <SignUp onDone={setSentTo} /> : <SignIn />}
       </div>
     </main>
   );
@@ -83,24 +83,10 @@ function SignUp({ onDone }) {
 }
 
 function Sent({ email }) {
-  if (isDemo) return <p role="status">Bản demo không gửi mail. Tài khoản đang chờ duyệt: vào với tên Duy (admin) để duyệt ở mục Thành viên.</p>;
   return (
     <p role="status">
       Mở hộp thư <b>{email}</b> và bấm link xác nhận (xem cả mục Spam). Sau đó admin sẽ duyệt tài khoản của bạn.
       Nếu email này đã có tài khoản, bạn sẽ không nhận được mail mới, hãy đăng nhập.
     </p>
-  );
-}
-
-function DemoSignIn() {
-  return (
-    <div className="stack">
-      <p>Bản demo không cần mật khẩu. Mở 2 tab với 2 người khác nhau để thử cập nhật trực tiếp.</p>
-      {backend.demoMembers().map((m) => (
-        <button key={m.id} className="btn" onClick={() => backend.signIn(m.id)}>
-          Vào với tên {m.name} {m.is_admin ? "(admin)" : m.status === "pending" ? "(chờ duyệt)" : ""}
-        </button>
-      ))}
-    </div>
   );
 }

@@ -40,8 +40,6 @@ h1, h2, h3 { text-wrap: balance; line-height: 1.25; margin: 0; }
 .brand small { color: var(--muted); font-weight: 500; }
 .top nav { display: flex; gap: 8px; align-items: center; margin-left: auto; flex-wrap: wrap; }
 .who { color: var(--muted); font-size: 13px; }
-.demo { background: #fff4d6; color: #6b4e00; font-size: 13px; text-align: center; padding: 6px 16px; }
-@media (prefers-color-scheme: dark) { .demo { background: #3a3014; color: #f3d98a; } }
 
 /* Nút & ô nhập */
 .btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); padding: 7px 14px; border-radius: var(--r); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; text-decoration: none; }
@@ -174,3 +172,4 @@ label .hint { color: var(--muted); font-weight: 400; font-size: 13px; }
 .people { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .people li { display: flex; gap: 12px; justify-content: space-between; align-items: center; flex-wrap: wrap; overflow-wrap: anywhere; }
 .people .chip { margin-left: 8px; } .people .acts { display: flex; gap: 6px; }
+.login code { overflow-wrap: anywhere; }

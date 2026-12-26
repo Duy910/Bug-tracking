@@ -2,26 +2,32 @@
 
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { backend, isDemo } from "@/lib/backend";
+import { backend } from "@/lib/backend";
 import { byId } from "@/lib/config";
 import Login from "./Login";
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
 
-const DemoBar = () =>
-  isDemo && (
-    <div className="demo">
-      Chế độ demo: dữ liệu mẫu, chỉ nằm trong trình duyệt này. Nối Supabase để dùng chung với partner.
-    </div>
-  );
-
 export default function App({ children }) {
+  return backend ? <Account>{children}</Account> : <NotConfigured />;
+}
+
+const NotConfigured = () => (
+  <main className="login">
+    <div className="box">
+      <h1>Chưa nối Supabase</h1>
+      <p>Điền <code>NEXT_PUBLIC_SUPABASE_URL</code> và <code>NEXT_PUBLIC_SUPABASE_KEY</code> vào file <code>.env.local</code> (hoặc phần biến môi trường của nơi deploy), rồi chạy lại trang. Các bước nằm trong README.md.</p>
+    </div>
+  </main>
+);
+
+function Account({ children }) {
   const [userId, setUserId] = useState(undefined); // undefined = chưa biết, null = chưa đăng nhập
   useEffect(() => backend.onUser(setUserId), []);
 
   if (userId === undefined) return <p className="center">Đang tải…</p>;
-  if (!userId) return <><DemoBar /><Login /></>;
+  if (!userId) return <Login />;
   return <Workspace key={userId} userId={userId}>{children}</Workspace>;
 }
 
@@ -67,7 +73,6 @@ function Workspace({ userId, children }) {
   const waiting = me?.is_admin ? data.members.filter((m) => m.status === "pending").length : 0;
   return (
     <>
-      <DemoBar />
       <header className="top">
         <div className="wrap">
           <Link href="/" className="brand">Bug tracker <small>Media tool</small></Link>
