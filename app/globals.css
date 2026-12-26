@@ -173,3 +173,13 @@ label .hint { color: var(--muted); font-weight: 400; font-size: 13px; }
 .people li { display: flex; gap: 12px; justify-content: space-between; align-items: center; flex-wrap: wrap; overflow-wrap: anywhere; }
 .people .chip { margin-left: 8px; } .people .acts { display: flex; gap: 6px; }
 .login code { overflow-wrap: anywhere; }
+
+/* Chọn bug để xóa */
+.picking { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; padding: 12px 18px; }
+.picking [role="status"] { flex: 1 1 240px; }
+.picking .error { flex-basis: 100%; margin: 0; }
+input[type="checkbox"] { width: 18px; height: 18px; padding: 0; accent-color: var(--c-red); }
+.pickall { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; padding: 0 4px; cursor: pointer; }
+.card.pick { padding-right: 40px; font-weight: 400; cursor: pointer; }
+.card.pick input { position: absolute; top: 12px; right: 12px; }
+.card.pick:has(:checked) { border-color: var(--c-red); box-shadow: inset 0 0 0 1px var(--c-red); }

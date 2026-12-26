@@ -178,6 +178,7 @@ grant update (status) on public.members to authenticated;
 grant insert (category, name, color, sort), update (name, color, sort), delete on public.options to authenticated;
 grant insert (project, platform, type, priority, description, assignee) on public.tickets to authenticated;
 grant update (project, platform, type, priority, description, status, assignee) on public.tickets to authenticated;
+grant delete on public.tickets to authenticated;
 grant insert (ticket_id, path) on public.ticket_images to authenticated;
 grant insert (ticket_id, body) on public.comments to authenticated;
 
@@ -197,6 +198,8 @@ create policy "Thành viên xem" on public.tickets for select to authenticated u
 create policy "Thành viên tạo" on public.tickets for insert to authenticated with check ((select public.is_member()));
 create policy "Thành viên sửa" on public.tickets for update to authenticated
   using ((select public.is_member())) with check ((select public.is_member()));
+-- Xóa bug kéo theo bình luận và danh sách ảnh của nó.
+create policy "Admin xóa" on public.tickets for delete to authenticated using ((select public.is_admin()));
 create policy "Thành viên xem" on public.ticket_images for select to authenticated using ((select public.is_member()));
 create policy "Thành viên thêm" on public.ticket_images for insert to authenticated with check ((select public.is_member()));
 create policy "Thành viên xem" on public.comments for select to authenticated using ((select public.is_member()));
@@ -211,6 +214,8 @@ create policy "Thành viên xem ảnh" on storage.objects for select to authenti
   using (bucket_id = 'screenshots' and (select public.is_member()));
 create policy "Thành viên tải ảnh" on storage.objects for insert to authenticated
   with check (bucket_id = 'screenshots' and (select public.is_member()));
+create policy "Admin xóa ảnh" on storage.objects for delete to authenticated
+  using (bucket_id = 'screenshots' and (select public.is_admin()));
 
 -- ---------- Real-time ----------
 

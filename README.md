@@ -5,6 +5,7 @@ Trang để hai người cùng báo bug, nhận bug và theo dõi tiến độ f
 - Mỗi người tự tạo tài khoản (email, tên, mật khẩu), xác nhận email, rồi chờ admin duyệt.
 - Mỗi bug có project, nền tảng, loại, ưu tiên, mô tả và ảnh đính kèm.
 - Nút bánh răng cạnh mỗi hạng mục để thêm, sửa, xóa, đổi màu và sắp xếp lựa chọn.
+- Chỉ admin xóa được bug: nút **Xóa bug** trên bảng, chọn từng bug hoặc cả cột. Xóa rồi không khôi phục được.
 - 3 trạng thái: **Chưa fix → Đang fix → Đã fix**. Lịch sử đổi trạng thái và người fix được ghi tự động.
 
 Trang là web tĩnh (Next.js). Tài khoản, dữ liệu, ảnh và real-time do [Supabase](https://supabase.com) lo.
