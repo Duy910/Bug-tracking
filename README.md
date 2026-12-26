@@ -38,10 +38,8 @@ Không có bước này, Supabase chỉ gửi mail được cho thành viên tro
 ### 3. Deploy lên Cloudflare Pages
 1. Ở https://dash.cloudflare.com, vào **Workers & Pages**, tạo project **Pages** và nối với repo GitHub này.
 2. Build command: `npm run build`. Output directory: `out`.
-3. Thêm biến môi trường, lấy trong **Project Settings** của Supabase:
-   - `NEXT_PUBLIC_SUPABASE_URL`: Project URL
-   - `NEXT_PUBLIC_SUPABASE_KEY`: khóa **publishable** (hoặc `anon`). **Không bao giờ** dùng `secret` / `service_role`.
-4. Deploy. Đổi biến sau đó thì phải deploy lại.
+3. Địa chỉ và khóa Supabase nằm sẵn trong `.env.production`. Đổi sang project Supabase khác thì sửa 2 dòng trong file đó: Project URL và khóa **publishable**. **Không bao giờ** dùng `secret` / `service_role`.
+4. Deploy. Từ đó mỗi lần push lên `main`, trang tự cập nhật.
 5. Trong Supabase, vào **Authentication → URL Configuration**, đặt **Site URL** là link trang vừa có và thêm `http://localhost:3000` vào **Redirect URLs**.
 
 ### 4. Tạo tài khoản admin
@@ -58,7 +56,7 @@ Mail báo gồm tên, email và link tới trang **Thành viên**. Mật khẩu 
 Gửi link trang. Partner tạo tài khoản, xác nhận email, bạn bấm **Duyệt**.
 
 ### Dùng Supabase khi chạy trên máy
-Điền 2 biến ở bước 3 vào `.env.local` rồi chạy lại `npm run dev`.
+Chép 2 dòng trong `.env.production` sang `.env.local` rồi chạy lại `npm run dev`.
 
 ## Lưu ý về gói miễn phí
 - Supabase tạm dừng project sau khoảng 1 tuần không ai dùng. Dữ liệu còn nguyên, vào dashboard bấm khôi phục.
