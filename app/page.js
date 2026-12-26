@@ -12,7 +12,7 @@ const NONE = "none";
 const EMPTY = { project: "", platform: "", type: "", priority: "", assignee: "" };
 
 export default function Board() {
-  const { tickets, members, options, me, refresh } = useApp();
+  const { tickets, members, options, refresh } = useApp();
   const [saved, setF] = useState(() => ({ ...EMPTY, project: lastProject(options) }));
   // Project đang lọc vừa bị xóa thì coi như chưa lọc.
   const f = byId(options, saved.project) ? saved : { ...saved, project: "" };
@@ -70,37 +70,16 @@ export default function Board() {
       <div className="page-head">
         <h1>Bảng bug</h1>
         <span className="who">{shown.length} / {tickets.filter((t) => !f.project || t.project === f.project).length} bug</span>
-        {me.is_admin && !picked && tickets.length > 0 && <button className="btn" onClick={() => setPicked(new Set())}>Xóa bug</button>}
       </div>
-      {picked && (
-        <div className="panel picking" role="region" aria-label="Xóa bug">
-          <span role="status">
-            {asking
-              ? `Xóa vĩnh viễn ${doomed.length} bug cùng bình luận và ảnh? Không khôi phục được.`
-              : doomed.length ? `Đã chọn ${doomed.length} bug.` : "Bấm vào các bug cần xóa."}
-          </span>
-          {asking ? (
-            <>
-              <button className="btn danger" disabled={busy || !doomed.length} onClick={remove}>{busy ? "Đang xóa…" : `Xóa ${doomed.length} bug`}</button>
-              <button className="btn" disabled={busy} onClick={() => setAsking(false)}>Không xóa</button>
-            </>
-          ) : (
-            <>
-              <button className="btn danger" disabled={!doomed.length} onClick={() => setAsking(true)}>Xóa…</button>
-              <button className="btn" onClick={stopPicking}>Hủy</button>
-            </>
-          )}
-          {error && <p className="error" role="alert">{error}</p>}
-        </div>
-      )}
       <div className="filters">
         {CATEGORIES.map((c) => (
-          <OptionPicker key={c.id} category={c.id} empty="Tất cả" value={f[c.id]} project={f.project}
+          <OptionPicker key={c.id} category={c.id} empty="Tất cả" value={f[c.id]} project={f.project} onProject={setProject}
             onChange={c.id === "project" ? setProject : set(c.id)} />
         ))}
         <Select label="Người fix" empty="Tất cả" value={f.assignee} onChange={set("assignee")} options={[...assignable(members, f.assignee), { id: NONE, name: "Chưa ai nhận" }]} />
         <button className="btn ghost" onClick={() => { rememberProject(""); setF(EMPTY); }}>Bỏ lọc</button>
       </div>
+      {!picked && tickets.length > 0 && <div className="above"><button className="btn" onClick={() => setPicked(new Set())}>Xóa bug</button></div>}
       <div className="board">
         {STATUSES.map((s) => {
           const col = shown.filter((t) => t.status === s.id);
@@ -139,6 +118,27 @@ export default function Board() {
           );
         })}
       </div>
+      {picked && (
+        <div className="panel picking" role="region" aria-label="Xóa bug">
+          <span role="status">
+            {asking
+              ? `Xóa vĩnh viễn ${doomed.length} bug cùng bình luận và ảnh? Không khôi phục được.`
+              : doomed.length ? `Đã chọn ${doomed.length} bug.` : "Bấm vào các bug cần xóa."}
+          </span>
+          {asking ? (
+            <>
+              <button className="btn danger" disabled={busy || !doomed.length} onClick={remove}>{busy ? "Đang xóa…" : `Xóa ${doomed.length} bug`}</button>
+              <button className="btn" disabled={busy} onClick={() => setAsking(false)}>Không xóa</button>
+            </>
+          ) : (
+            <>
+              <button className="btn danger" disabled={!doomed.length} onClick={() => setAsking(true)}>Xóa…</button>
+              <button className="btn" onClick={stopPicking}>Hủy</button>
+            </>
+          )}
+          {error && <p className="error" role="alert">{error}</p>}
+        </div>
+      )}
     </>
   );
 }

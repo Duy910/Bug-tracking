@@ -140,6 +140,10 @@ label .hint { color: var(--muted); font-weight: 400; font-size: 13px; }
 
 /* Nút bánh răng và hộp cài đặt */
 .optpick { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; align-items: end; }
+/* Project quyết định mọi ô còn lại nên có nền riêng. Viền nền dùng box-shadow để không lệch hàng. */
+.optpick.main { --tint: color-mix(in srgb, var(--accent) 16%, var(--surface)); background: var(--tint); box-shadow: 0 0 0 6px var(--tint); border-radius: 4px; }
+.optpick.main select { border-color: var(--accent); font-weight: 600; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .gear { display: grid; place-items: center; width: 34px; height: 40px; border: 0; background: none; color: var(--muted); border-radius: var(--r); cursor: pointer; }
 .gear:hover { color: var(--fg); background: var(--sunken); }
 .editor { width: min(560px, calc(100vw - 32px)); max-height: 85vh; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--fg); padding: 0; }
@@ -184,7 +188,8 @@ label .hint { color: var(--muted); font-weight: 400; font-size: 13px; }
 .login code { overflow-wrap: anywhere; }
 
 /* Chọn bug để xóa */
-.picking { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; padding: 12px 18px; }
+.picking { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; padding: 12px 18px; position: sticky; bottom: 12px; box-shadow: 0 4px 20px rgb(10 12 18 / .18); }
+.above { display: flex; justify-content: flex-end; margin-bottom: 12px; }
 .picking [role="status"] { flex: 1 1 240px; }
 .picking .error { flex-basis: 100%; margin: 0; }
 input[type="checkbox"] { width: 18px; height: 18px; padding: 0; accent-color: var(--c-red); }

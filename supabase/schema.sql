@@ -17,7 +17,7 @@ create table public.members (
 );
 
 -- Các lựa chọn trong ô Project, Nền tảng, Loại, Ưu tiên. Sửa được ngay trên trang.
--- Nền tảng và loại thuộc về một project (project_id), xóa project thì mất theo. Ưu tiên dùng chung.
+-- Nền tảng, loại, ưu tiên thuộc về một project (project_id), xóa project thì mất theo.
 create table public.options (
   id uuid primary key default gen_random_uuid(),
   category text not null check (category in ('project', 'platform', 'type', 'priority')),
@@ -25,37 +25,38 @@ create table public.options (
   color text not null default 'gray',
   sort int not null default 0,
   project_id uuid references public.options (id) on delete cascade,
-  constraint options_scope check ((category in ('platform', 'type')) = (project_id is not null)),
+  constraint options_scope check ((category <> 'project') = (project_id is not null)),
   constraint options_id_project unique (id, project_id)
 );
 create unique index options_name on public.options (category, project_id, lower(trim(name))) nulls not distinct;
 
 insert into public.options (category, name, color, sort) values
-  ('project', 'mar-orc', 'gray', 1),
-  ('priority', 'Khẩn cấp', 'red', 1), ('priority', 'Cao', 'orange', 2), ('priority', 'Trung bình', 'green', 3), ('priority', 'Thấp', 'gray', 4);
+  ('project', 'mar-orc', 'gray', 1);
 insert into public.options (category, name, color, sort, project_id)
 select v.*, p.id from public.options p, (values
   ('platform', 'Facebook', 'blue', 1), ('platform', 'Instagram', 'pink', 2), ('platform', 'Threads', 'purple', 3),
   ('platform', 'X', 'black', 4), ('platform', 'TikTok', 'teal', 5),
-  ('type', 'UI/UX', 'gray', 1), ('type', 'Luồng tính năng', 'gray', 2), ('type', 'Yêu cầu thay đổi', 'gray', 3)
+  ('type', 'UI/UX', 'gray', 1), ('type', 'Luồng tính năng', 'gray', 2), ('type', 'Yêu cầu thay đổi', 'gray', 3),
+  ('priority', 'Khẩn cấp', 'red', 1), ('priority', 'Cao', 'orange', 2), ('priority', 'Trung bình', 'green', 3), ('priority', 'Thấp', 'gray', 4)
 ) v where p.category = 'project';
 
 create table public.tickets (
   id bigint generated always as identity primary key,
-  -- Không có "on delete": lựa chọn đang được bug dùng thì không xóa được.
+  -- Không có "on delete": project còn bug thì không xóa được, phải xóa bug trước.
   project uuid not null references public.options (id),
   platform uuid,
   type uuid,
-  priority uuid references public.options (id),
+  priority uuid,
   description text not null check (length(trim(description)) between 1 and 10000),
   status text not null default 'chua-fix' check (status in ('chua-fix', 'dang-fix', 'da-fix')),
   assignee uuid references public.members (id) on delete set null,
   reporter uuid default auth.uid() references public.members (id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  -- Nền tảng và loại có thể bỏ trống, nhưng nếu chọn thì phải thuộc đúng project của bug.
-  constraint tickets_platform_fkey foreign key (platform, project) references public.options (id, project_id),
-  constraint tickets_type_fkey foreign key (type, project) references public.options (id, project_id)
+  -- Có thể bỏ trống, nhưng nếu chọn thì phải thuộc đúng project của bug. Lựa chọn bị xóa thì ô đó thành trống.
+  constraint tickets_platform_fkey foreign key (platform, project) references public.options (id, project_id) on delete set null (platform),
+  constraint tickets_type_fkey foreign key (type, project) references public.options (id, project_id) on delete set null (type),
+  constraint tickets_priority_fkey foreign key (priority, project) references public.options (id, project_id) on delete set null (priority)
 );
 
 create table public.ticket_images (
@@ -209,7 +210,7 @@ create policy "Thành viên tạo" on public.tickets for insert to authenticated
 create policy "Thành viên sửa" on public.tickets for update to authenticated
   using ((select public.is_member())) with check ((select public.is_member()));
 -- Xóa bug kéo theo bình luận và danh sách ảnh của nó.
-create policy "Admin xóa" on public.tickets for delete to authenticated using ((select public.is_admin()));
+create policy "Thành viên xóa" on public.tickets for delete to authenticated using ((select public.is_member()));
 create policy "Thành viên xem" on public.ticket_images for select to authenticated using ((select public.is_member()));
 create policy "Thành viên thêm" on public.ticket_images for insert to authenticated with check ((select public.is_member()));
 create policy "Thành viên xem" on public.comments for select to authenticated using ((select public.is_member()));
@@ -224,8 +225,8 @@ create policy "Thành viên xem ảnh" on storage.objects for select to authenti
   using (bucket_id = 'screenshots' and (select public.is_member()));
 create policy "Thành viên tải ảnh" on storage.objects for insert to authenticated
   with check (bucket_id = 'screenshots' and (select public.is_member()));
-create policy "Admin xóa ảnh" on storage.objects for delete to authenticated
-  using (bucket_id = 'screenshots' and (select public.is_admin()));
+create policy "Thành viên xóa ảnh" on storage.objects for delete to authenticated
+  using (bucket_id = 'screenshots' and (select public.is_member()));
 
 -- ---------- Real-time ----------
 

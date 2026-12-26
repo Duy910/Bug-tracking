@@ -160,8 +160,8 @@ function Bug({ t }) {
             <dt>Báo lúc</dt><dd>{when(t.created_at)}</dd>
             <dt>Cập nhật</dt><dd>{when(t.updated_at)}</dd>
           </dl>
-          {me.is_admin && !asking && <button className="btn" disabled={busy} onClick={() => setAsking(true)}>Xóa bug…</button>}
-          {me.is_admin && asking && (
+          {!asking && <button className="btn" disabled={busy} onClick={() => setAsking(true)}>Xóa bug…</button>}
+          {asking && (
             <div className="stack" role="group" aria-label="Xác nhận xóa">
               <span role="status">Xóa vĩnh viễn bug này cùng bình luận và ảnh? Không khôi phục được.</span>
               <button className="btn danger" disabled={busy} onClick={remove}>{busy ? "Đang xóa…" : "Xóa bug này"}</button>

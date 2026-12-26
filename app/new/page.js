@@ -21,6 +21,8 @@ export default function NewBug() {
   const [busy, setBusy] = useState(false);
   const set = (key) => (value) => setF({ ...f, [key]: value });
 
+  const setProject = (id) => setF({ ...f, ...switchProject(options, id, f) });
+
   async function submit(e) {
     e.preventDefault();
     const description = f.description.trim();
@@ -44,14 +46,14 @@ export default function NewBug() {
     }
   }
 
-  const scoped = { project: f.project, disabled: !f.project, empty: f.project ? "Không chọn" : "Chọn project trước" };
+  const scoped = { project: f.project, onProject: setProject, disabled: !f.project, empty: f.project ? "Không chọn" : "Chọn project trước" };
   return (
     <>
       <div className="page-head"><h1>Báo bug mới</h1></div>
       <form className="form panel" onSubmit={submit}>
         <div className="row">
           <OptionPicker category="project" label="Project (bắt buộc)" empty="Chọn project" required value={f.project}
-            onChange={(id) => setF({ ...f, ...switchProject(options, id, f) })} />
+            onChange={setProject} />
           <OptionPicker category="platform" label="Bug ở nền tảng nào?" {...scoped} value={f.project && f.platform} onChange={set("platform")} />
         </div>
         <label>
@@ -62,7 +64,7 @@ export default function NewBug() {
         <ImagePicker files={files} onChange={setFiles} />
         <div className="row">
           <OptionPicker category="type" {...scoped} value={f.project && f.type} onChange={set("type")} />
-          <OptionPicker category="priority" empty="Không chọn" value={f.priority} onChange={set("priority")} />
+          <OptionPicker category="priority" {...scoped} value={f.project && f.priority} onChange={set("priority")} />
           <Select label="Người fix" empty="Chưa ai nhận" value={f.assignee} onChange={set("assignee")} options={assignable(members)} />
         </div>
         {error && <div className="error" role="alert">{error}</div>}
