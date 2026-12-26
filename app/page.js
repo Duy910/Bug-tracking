@@ -1,118 +1,61 @@
+"use client";
+
 import Link from "next/link";
-import Header from "./Header";
-import { store } from "@/lib/store";
-import { PLATFORMS, TYPES, STATUSES, PRIORITIES, byId, enabled } from "@/lib/config";
-import Chips from "./Chips";
+import { useState } from "react";
+import { useApp } from "./App";
+import OptionPicker from "./OptionPicker";
+import { Chips, Select, assignable, headline, nameOf } from "./ui";
+import { CATEGORIES, STATUSES, byId } from "@/lib/config";
 
-export const dynamic = "force-dynamic";
+const NONE = "none";
+const EMPTY = { project: "", platform: "", type: "", priority: "", assignee: "" };
 
-function Select({ name, label, value, options }) {
-  return (
-    <label>
-      {label}
-      <select id={`f-${name}`} name={name} defaultValue={value || ""}>
-        <option value="">Tất cả</option>
-        {options.map((o) => (
-          <option key={o.id} value={o.id}>{o.name}</option>
-        ))}
-      </select>
-    </label>
-  );
-}
+export default function Board() {
+  const { tickets, members, options } = useApp();
+  const [f, setF] = useState(EMPTY);
+  const set = (key) => (value) => setF({ ...f, [key]: value });
 
-export default async function Board({ searchParams }) {
-  const q = await searchParams;
-  const view = q.view === "list" ? "list" : "board";
-  let tickets = [];
-  let error = null;
-  try {
-    tickets = await store().list();
-  } catch (e) {
-    error = e.message;
-  }
-
+  const rank = (t) => byId(options, t.priority)?.sort ?? 0;
   const shown = tickets
-    .filter((t) => (!q.platform || t.platform === q.platform) && (!q.type || t.type === q.type))
-    .filter((t) => (!q.priority || t.priority === q.priority) && (!q.status || t.status === q.status))
-    .sort((a, b) => (byId(PRIORITIES, a.priority)?.rank ?? 9) - (byId(PRIORITIES, b.priority)?.rank ?? 9) || b.updatedAt.localeCompare(a.updatedAt));
-
-  const keep = (extra) => {
-    const p = new URLSearchParams(Object.entries({ ...q, ...extra }).filter(([, v]) => v));
-    return `/?${p}`;
-  };
+    .filter((t) => CATEGORIES.every(({ id }) => !f[id] || t[id] === f[id]))
+    .filter((t) => !f.assignee || (t.assignee || NONE) === f.assignee)
+    .sort((a, b) => rank(a) - rank(b)); // tickets đã xếp mới nhất trước, sort giữ nguyên thứ tự đó
 
   return (
     <>
-      <Header />
-      <main className="wrap">
-        <div className="page-head">
-          <h1>Bug &amp; yêu cầu</h1>
-          <span className="who">{shown.length} / {tickets.length} ticket</span>
-        </div>
-
-        <form className="filters" action="/">
-          <Select name="platform" label="Nền tảng" value={q.platform} options={enabled(PLATFORMS)} />
-          <Select name="type" label="Loại" value={q.type} options={enabled(TYPES)} />
-          <Select name="priority" label="Ưu tiên" value={q.priority} options={PRIORITIES} />
-          <Select name="status" label="Trạng thái" value={q.status} options={STATUSES} />
-          <input type="hidden" name="view" value={view} />
-          <button className="btn" type="submit">Lọc</button>
-          <Link className="btn ghost" href={`/?view=${view}`}>Bỏ lọc</Link>
-          <div className="views">
-            <Link className="btn" aria-pressed={view === "board"} href={keep({ view: "board" })}>Bảng</Link>
-            <Link className="btn" aria-pressed={view === "list"} href={keep({ view: "list" })}>Danh sách</Link>
-          </div>
-        </form>
-
-        {error && <p className="error" role="alert">Không tải được ticket từ GitHub: {error}</p>}
-
-        {view === "board" ? (
-          <div className="board">
-            {STATUSES.filter((s) => !q.status || s.id === q.status).map((s) => {
-              const col = shown.filter((t) => t.status === s.id);
-              return (
-                <section className="col" key={s.id}>
-                  <h2>{s.name} <span>{col.length}</span></h2>
-                  {col.length === 0 && <div className="empty">Không có ticket</div>}
-                  {col.map((t) => (
-                    <Link key={t.id} href={`/t/${t.id}`} className={`card prio-${t.priority}`}>
-                      <span className="t">{t.title}</span>
-                      <Chips t={t} />
-                      <div className="meta">
-                        {t.assignee ? `👤 ${t.assignee}` : "Chưa giao"}
-                        {t.comments > 0 && <span>· 💬 {t.comments}</span>}
-                      </div>
-                    </Link>
-                  ))}
-                </section>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="tablewrap">
-            <table>
-              <thead>
-                <tr><th>#</th><th>Tiêu đề</th><th>Trạng thái</th><th>Ưu tiên</th><th>Nền tảng</th><th>Loại</th><th>Người được giao</th><th>Cập nhật</th></tr>
-              </thead>
-              <tbody>
-                {shown.map((t) => (
-                  <tr key={t.id}>
-                    <td className="num">{t.number}</td>
-                    <td className="title"><Link href={`/t/${t.id}`}>{t.title}</Link></td>
-                    <td>{byId(STATUSES, t.status)?.name}</td>
-                    <td><span className={`chip prio prio-${t.priority}`}>{byId(PRIORITIES, t.priority)?.name || "–"}</span></td>
-                    <td>{byId(PLATFORMS, t.platform)?.name || "–"}</td>
-                    <td>{byId(TYPES, t.type)?.name || "–"}</td>
-                    <td>{t.assignee || "–"}</td>
-                    <td className="num">{new Date(t.updatedAt).toLocaleDateString("vi-VN")}</td>
-                  </tr>
-                ))}
-                {shown.length === 0 && <tr><td colSpan={8}>Không có ticket khớp bộ lọc.</td></tr>}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </main>
+      <div className="page-head">
+        <h1>Bảng bug</h1>
+        <span className="who">{shown.length} / {tickets.length} bug</span>
+      </div>
+      <div className="filters">
+        {CATEGORIES.map((c) => (
+          <OptionPicker key={c.id} category={c.id} empty="Tất cả" value={f[c.id]} onChange={set(c.id)} />
+        ))}
+        <Select label="Người fix" empty="Tất cả" value={f.assignee} onChange={set("assignee")} options={[...assignable(members, f.assignee), { id: NONE, name: "Chưa ai nhận" }]} />
+        <button className="btn ghost" onClick={() => setF(EMPTY)}>Bỏ lọc</button>
+      </div>
+      <div className="board">
+        {STATUSES.map((s) => {
+          const col = shown.filter((t) => t.status === s.id);
+          return (
+            <section className={`col st-${s.id}`} key={s.id}>
+              <h2>{s.name} <span>{col.length}</span></h2>
+              {col.length === 0 && <div className="empty">Không có bug</div>}
+              {col.map((t) => (
+                <Link key={t.id} href={`/bug?id=${t.id}`} className="card">
+                  <span className="t">{headline(t)}</span>
+                  <Chips t={t} />
+                  <div className="meta">
+                    <b>{t.assignee ? `${nameOf(members, t.assignee)} fix` : "Chưa ai nhận"}</b>
+                    {t.imageCount > 0 && <span>· {t.imageCount} ảnh</span>}
+                    {t.commentCount > 0 && <span>· {t.commentCount} bình luận</span>}
+                  </div>
+                </Link>
+              ))}
+            </section>
+          );
+        })}
+      </div>
     </>
   );
 }

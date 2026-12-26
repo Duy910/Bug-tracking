@@ -1,9 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  experimental: {
-    // Cho phép gửi ảnh chụp màn hình kèm form (Vercel giới hạn ~4.5 MB mỗi request).
-    serverActions: { bodySizeLimit: "4mb" },
-  },
+  // Trang tĩnh: trình duyệt nói chuyện thẳng với Supabase, không có server riêng.
+  output: "export",
 };
 
 export default nextConfig;

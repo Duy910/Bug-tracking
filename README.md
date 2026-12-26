@@ -1,105 +1,66 @@
-# Bug tracker – Media tool (X / Facebook / TikTok)
+# Bug tracker – Media tool
 
-## Trang web (Vercel)
+Trang để hai người cùng báo bug, nhận bug và theo dõi tiến độ fix, cập nhật trực tiếp cho nhau.
 
-Đây là trang web nhỏ (Next.js) để báo bug, xem bảng trạng thái và cập nhật tiến độ. Vào trang phải nhập **mật khẩu chung**, mật khẩu được kiểm tra trên server. Dữ liệu được lưu vào **GitHub Issues** của repo này.
+- Mỗi người tự tạo tài khoản (email, tên, mật khẩu), xác nhận email, rồi chờ admin duyệt.
+- Mỗi bug có project, nền tảng, loại, ưu tiên, mô tả và ảnh đính kèm.
+- Nút bánh răng cạnh mỗi hạng mục để thêm, sửa, xóa, đổi màu và sắp xếp lựa chọn.
+- 3 trạng thái: **Chưa fix → Đang fix → Đã fix**. Lịch sử đổi trạng thái và người fix được ghi tự động.
 
-### Deploy lên Vercel
-1. Đăng nhập https://vercel.com bằng tài khoản GitHub, chọn **Add New → Project** rồi **Import** repo `Duy910/Bug-tracking`.
-2. Trước khi bấm Deploy, mở **Environment Variables** và thêm:
+Trang là web tĩnh (Next.js). Tài khoản, dữ liệu, ảnh và real-time do [Supabase](https://supabase.com) lo.
 
-   | Tên | Giá trị |
-   |---|---|
-   | `APP_PASSWORD` | Mật khẩu chung để vào trang. Chỉ báo cho người trong team |
-   | `TEAM_MEMBERS` | Tên GitHub các thành viên, cách nhau dấu phẩy, ví dụ `Duy910,ten-github-cua-ban` |
-   | `GITHUB_REPO` | `Duy910/Bug-tracking` |
-   | `GITHUB_TOKEN` | Token GitHub, xem cách tạo bên dưới |
+## Chạy thử trên máy
 
-3. Bấm **Deploy**. Vercel sẽ cho bạn một link, ví dụ `https://bug-tracking-xxx.vercel.app`.
-
-Nếu bỏ trống `GITHUB_REPO` và `GITHUB_TOKEN`, trang chạy **chế độ demo**: có sẵn bug mẫu, nhưng dữ liệu mất khi server khởi động lại.
-
-### Tạo GITHUB_TOKEN
-GitHub → ảnh đại diện → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**:
-- **Repository access**: Only select repositories → `Bug-tracking`
-- **Permissions**: **Issues**: Read and write, **Contents**: Read and write (để lưu ảnh chụp)
-- Copy token và dán thẳng vào Vercel. Không gửi token qua chat hay commit vào code.
-
-### Chạy thử trên máy
 ```bash
 npm install
-cp .env.example .env.local
+```
+
+```bash
 npm run dev
 ```
-Rồi mở http://localhost:3000. Mật khẩu thử nằm trong `.env.local`.
 
-### Mở rộng
-Sửa `lib/config.js`: đổi `enabled: true` để bật Facebook, TikTok hoặc loại việc mới, hoặc thêm một dòng mới.
+Mở http://localhost:3000. Khi chưa cấu hình Supabase, trang chạy **chế độ demo**: có bug mẫu, dữ liệu chỉ nằm trong trình duyệt đó. Mở 2 tab với 2 người khác nhau để thử cập nhật trực tiếp.
 
----
+## Đưa lên mạng (miễn phí)
 
-## Dùng thẳng trên GitHub (không cần trang web)
+Cần 4 tài khoản, đều có gói miễn phí: **Supabase** (dữ liệu), **Cloudflare** (chạy trang), **Resend** (mail báo cho admin) và một **Gmail** (gửi mail xác nhận cho người đăng ký).
 
-Quản lý bug bằng **GitHub Issues** trong một **repo riêng tư (private)**.
-Chỉ người được mời mới xem được. Muốn vào thì phải đăng nhập GitHub, và đó chính là bước "xác nhận mật khẩu".
+### 1. Tạo database
+1. Tạo project mới ở https://supabase.com.
+2. Mở **SQL Editor**, dán toàn bộ `supabase/schema.sql` rồi bấm **Run**.
+3. Trong **Authentication → Sign In / Providers**, giữ bật **Allow new users to sign up** và **Confirm email**.
 
-Giai đoạn 1: chỉ báo **bug UI/UX trên X**. Facebook, TikTok và các loại việc khác sẽ thêm sau (xem mục cuối).
+### 2. Cho Supabase gửi mail xác nhận qua Gmail
+Không có bước này, Supabase chỉ gửi mail được cho thành viên trong tổ chức Supabase của bạn, partner sẽ không nhận được.
+1. Bật xác minh 2 bước cho Gmail, rồi tạo **App password** ở https://myaccount.google.com/apppasswords.
+2. Trong Supabase, mở phần **SMTP** của **Authentication → Emails**, bật **Custom SMTP** và điền: host `smtp.gmail.com`, port `465`, username là địa chỉ Gmail, password là App password, sender là chính địa chỉ Gmail đó.
 
----
+### 3. Deploy lên Cloudflare Pages
+1. Ở https://dash.cloudflare.com, vào **Workers & Pages**, tạo project **Pages** và nối với repo GitHub này.
+2. Build command: `npm run build`. Output directory: `out`.
+3. Thêm biến môi trường, lấy trong **Project Settings** của Supabase:
+   - `NEXT_PUBLIC_SUPABASE_URL`: Project URL
+   - `NEXT_PUBLIC_SUPABASE_KEY`: khóa **publishable** (hoặc `anon`). **Không bao giờ** dùng `secret` / `service_role`.
+4. Deploy. Đổi biến sau đó thì phải deploy lại.
+5. Trong Supabase, vào **Authentication → URL Configuration**, đặt **Site URL** là link trang vừa có và thêm `http://localhost:3000` vào **Redirect URLs**.
 
-## Cài đặt lần đầu (chỉ làm 1 lần, khoảng 10 phút)
+### 4. Tạo tài khoản admin
+1. Mở trang, tạo tài khoản bằng email của bạn và bấm link xác nhận trong mail.
+2. Chạy `supabase/admin.sql` trong SQL Editor. Trang tự mở khóa cho bạn.
 
-### 1. Tạo repo riêng tư
-1. Đăng nhập https://github.com và bấm **New repository**.
-2. Đặt tên, ví dụ `media-tool-bugs`, rồi chọn **Private**.
-3. Bấm **Create repository**.
+### 5. Bật mail báo có người chờ duyệt
+1. Đăng ký https://resend.com bằng **đúng email admin**. Khi chưa có tên miền riêng, Resend chỉ gửi được tới email của chính tài khoản đó.
+2. Tạo API key, điền vào nội dung `supabase/mail.sql` **ngay trong SQL Editor** rồi chạy. Không lưu khóa vào file.
 
-### 2. Đưa thư mục này lên repo
-Cách dễ nhất là dùng giao diện web:
-- Trong repo vừa tạo, bấm **uploading an existing file**.
-- Kéo cả thư mục `.github` và file `README.md` vào, rồi bấm **Commit changes**.
+Mail báo gồm tên, email và link tới trang **Thành viên**. Mật khẩu không bao giờ được gửi đi. Kể cả khi mail lỗi, yêu cầu vẫn hiện ở nút **Thành viên** trên trang.
 
-> Lưu ý: Windows Explorer có thể ẩn thư mục `.github`. Nếu không thấy, vào **View → Show → Hidden items**.
+### 6. Mời partner
+Gửi link trang. Partner tạo tài khoản, xác nhận email, bạn bấm **Duyệt**.
 
-### 3. Tạo nhãn (Labels)
-Vào repo, chọn **Issues → Labels → New label** rồi tạo các nhãn sau. Màu tùy ý, nhưng **tên phải gõ đúng y hệt**, vì mẫu báo bug tự gắn nhãn theo tên:
+### Dùng Supabase khi chạy trên máy
+Điền 2 biến ở bước 3 vào `.env.local` rồi chạy lại `npm run dev`.
 
-| Nhãn | Dùng cho |
-|---|---|
-| `nền tảng: X` | Bug trên X |
-| `loại: UI/UX` | Lỗi giao diện / trải nghiệm |
-| `ưu tiên: khẩn cấp` | Chặn công việc |
-| `ưu tiên: cao` | |
-| `ưu tiên: trung bình` | |
-| `ưu tiên: thấp` | |
-
-### 4. Tạo bảng trạng thái (Project board)
-1. Vào repo, chọn tab **Projects → New project → Board**.
-2. Sửa các cột thành: **Mới → Đang sửa → Chờ kiểm tra → Xong**.
-3. Trong project, mở **⋯ → Workflows → Auto-add to project**. Bật workflow này cho repo để mọi issue mới tự vào cột **Mới**.
-4. Bật luôn workflow **Item closed**, để issue đóng xong tự chuyển sang **Xong**.
-
-### 5. Mời bạn của bạn
-Vào **Settings → Collaborators → Add people**, nhập username GitHub của bạn ấy.
-Bạn ấy cần có tài khoản GitHub và bấm chấp nhận lời mời trong email.
-
----
-
-## Dùng hằng ngày
-
-| Muốn làm gì | Cách làm |
-|---|---|
-| **Báo bug** | **Issues → New issue → 🐞 Bug UI/UX – X**, điền form, dán ảnh chụp rồi bấm Submit |
-| **Nhận sửa** | Mở issue, ở **Assignees** chọn mình. Trên board, kéo thẻ sang **Đang sửa** |
-| **Cập nhật tiến độ** | Viết bình luận trong issue. GitHub tự giữ lịch sử ai làm gì, lúc nào |
-| **Sửa xong, nhờ kiểm tra** | Kéo thẻ sang **Chờ kiểm tra**, gắn tên người báo bug vào bình luận (`@tên`) |
-| **Đã kiểm tra OK** | Bấm **Close issue**, thẻ tự sang **Xong** |
-| **Lọc** | Ở danh sách Issues, bấm **Labels** để lọc theo nền tảng, loại, ưu tiên. Lọc theo trạng thái thì dùng board |
-
----
-
-## Mở rộng sau này
-
-- **Thêm Facebook / TikTok**: tạo nhãn `nền tảng: Facebook` và `nền tảng: TikTok`. Sau đó copy file `.github/ISSUE_TEMPLATE/bug-ui-ux-x.yml` thành `bug-ui-ux-facebook.yml` và đổi tên, tiêu đề, nhãn bên trong.
-- **Thêm loại việc**, ví dụ lỗi luồng tính năng hay yêu cầu thay đổi: tạo nhãn `loại: luồng tính năng` hoặc `loại: yêu cầu thay đổi`, rồi thêm một file mẫu mới vào cùng thư mục.
-- Mỗi file `.yml` trong `.github/ISSUE_TEMPLATE/` sẽ hiện thành một lựa chọn khi bấm **New issue**.
+## Lưu ý về gói miễn phí
+- Supabase tạm dừng project sau khoảng 1 tuần không ai dùng. Dữ liệu còn nguyên, vào dashboard bấm khôi phục.
+- Giới hạn khoảng 500 MB dữ liệu và 1 GB ảnh. Không có sao lưu tự động.
+- Quên mật khẩu: trang chưa có nút tự đặt lại.

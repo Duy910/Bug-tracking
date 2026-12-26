@@ -1,6 +1,7 @@
 import "./globals.css";
+import App from "./App";
 
-export const metadata = { title: "Bug tracker – Media tool" };
+export const metadata = { title: "Bug tracker – Media tool", robots: { index: false } };
 
 export default function RootLayout({ children }) {
   return (
@@ -13,7 +14,7 @@ export default function RootLayout({ children }) {
           href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap"
         />
       </head>
-      <body>{children}</body>
+      <body><App>{children}</App></body>
     </html>
   );
 }
