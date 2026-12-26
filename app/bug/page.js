@@ -7,7 +7,7 @@ import { useApp } from "../App";
 import OptionPicker from "../OptionPicker";
 import { Chips, ImagePicker, Select, assignable, headline, nameOf } from "../ui";
 import { backend } from "@/lib/backend";
-import { CATEGORIES, STATUSES } from "@/lib/config";
+import { CATEGORIES, STATUSES, switchProject } from "@/lib/config";
 
 const when = (iso) => new Date(iso).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" });
 
@@ -23,7 +23,7 @@ function Loader() {
 }
 
 function Bug({ t }) {
-  const { members, me, version, refresh } = useApp();
+  const { members, options, me, version, refresh } = useApp();
   const [detail, setDetail] = useState(null);
   const [comment, setComment] = useState("");
   const [files, setFiles] = useState([]);
@@ -63,6 +63,11 @@ function Bug({ t }) {
       ? backend.update(t.id, { status, assignee: me.id }, { onlyIfFree: true })
       : backend.update(t.id, { status })
   );
+
+  const setOption = (category, id) => {
+    const patch = category === "project" ? switchProject(options, id, t) : { [category]: id };
+    run(() => backend.update(t.id, Object.fromEntries(Object.entries(patch).map(([k, v]) => [k, v || null]))));
+  };
 
   const send = (e) => {
     e.preventDefault();
@@ -131,8 +136,8 @@ function Bug({ t }) {
             </button>
           )}
           {CATEGORIES.map((c) => (
-            <OptionPicker key={c.id} category={c.id} disabled={busy} value={t[c.id]}
-              onChange={(id) => run(() => backend.update(t.id, { [c.id]: id }))} />
+            <OptionPicker key={c.id} category={c.id} disabled={busy} value={t[c.id] || ""} project={t.project}
+              empty={c.id === "project" ? undefined : "Chưa chọn"} onChange={(id) => setOption(c.id, id)} />
           ))}
           <dl>
             <dt>Người báo</dt><dd>{nameOf(members, t.reporter)}</dd>

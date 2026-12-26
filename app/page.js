@@ -6,23 +6,35 @@ import { useApp } from "./App";
 import OptionPicker from "./OptionPicker";
 import { Chips, Select, assignable, headline, nameOf } from "./ui";
 import { backend } from "@/lib/backend";
-import { CATEGORIES, STATUSES, byId } from "@/lib/config";
+import { CATEGORIES, STATUSES, byId, lastProject, rememberProject, sameName, switchProject } from "@/lib/config";
 
 const NONE = "none";
 const EMPTY = { project: "", platform: "", type: "", priority: "", assignee: "" };
 
 export default function Board() {
   const { tickets, members, options, me, refresh } = useApp();
-  const [f, setF] = useState(EMPTY);
+  const [f, setF] = useState(() => ({ ...EMPTY, project: lastProject(options) }));
   const [picked, setPicked] = useState(null); // null = xem bình thường, Set = đang chọn bug để xóa
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const set = (key) => (value) => setF({ ...f, [key]: value });
 
-  const rank = (t) => byId(options, t.priority)?.sort ?? 0;
+  const setProject = (id) => {
+    rememberProject(id);
+    setF({ ...f, ...switchProject(options, id, f) });
+  };
+
+  const rank = (t) => byId(options, t.priority)?.sort ?? 1e9; // không có ưu tiên thì xếp cuối
+  // So theo tên: lọc "X" khi chưa chọn project thì gồm nền tảng X của mọi project.
+  const matches = (t, { id, perProject }) => {
+    if (!f[id] || t[id] === f[id]) return true;
+    const want = byId(options, f[id]);
+    const has = byId(options, t[id]);
+    return Boolean(perProject && want && has && sameName(want, has));
+  };
   const shown = tickets
-    .filter((t) => CATEGORIES.every(({ id }) => !f[id] || t[id] === f[id]))
+    .filter((t) => CATEGORIES.every((c) => matches(t, c)))
     .filter((t) => !f.assignee || (t.assignee || NONE) === f.assignee)
     .sort((a, b) => rank(a) - rank(b)); // tickets đã xếp mới nhất trước, sort giữ nguyên thứ tự đó
 
@@ -54,7 +66,7 @@ export default function Board() {
     <>
       <div className="page-head">
         <h1>Bảng bug</h1>
-        <span className="who">{shown.length} / {tickets.length} bug</span>
+        <span className="who">{shown.length} / {tickets.filter((t) => !byId(options, f.project) || t.project === f.project).length} bug</span>
         {me.is_admin && !picked && tickets.length > 0 && <button className="btn" onClick={() => setPicked(new Set())}>Xóa bug</button>}
       </div>
       {picked && (
@@ -80,10 +92,11 @@ export default function Board() {
       )}
       <div className="filters">
         {CATEGORIES.map((c) => (
-          <OptionPicker key={c.id} category={c.id} empty="Tất cả" value={f[c.id]} onChange={set(c.id)} />
+          <OptionPicker key={c.id} category={c.id} empty="Tất cả" value={f[c.id]} project={f.project}
+            onChange={c.id === "project" ? setProject : set(c.id)} />
         ))}
         <Select label="Người fix" empty="Tất cả" value={f.assignee} onChange={set("assignee")} options={[...assignable(members, f.assignee), { id: NONE, name: "Chưa ai nhận" }]} />
-        <button className="btn ghost" onClick={() => setF(EMPTY)}>Bỏ lọc</button>
+        <button className="btn ghost" onClick={() => { rememberProject(""); setF(EMPTY); }}>Bỏ lọc</button>
       </div>
       <div className="board">
         {STATUSES.map((s) => {

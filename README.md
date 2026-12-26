@@ -3,7 +3,8 @@
 Trang để hai người cùng báo bug, nhận bug và theo dõi tiến độ fix, cập nhật trực tiếp cho nhau.
 
 - Mỗi người tự tạo tài khoản (email, tên, mật khẩu), xác nhận email, rồi chờ admin duyệt.
-- Mỗi bug có project, nền tảng, loại, ưu tiên, mô tả và ảnh đính kèm.
+- Mỗi bug có project, nền tảng, loại, ưu tiên, mô tả và ảnh đính kèm. Chỉ project và mô tả là bắt buộc.
+- Mỗi project có danh sách nền tảng và loại riêng, nhập luôn khi tạo project hoặc bỏ trống. Ưu tiên dùng chung. Chọn project trên bảng thì chỉ hiện bug của project đó.
 - Nút bánh răng cạnh mỗi hạng mục để thêm, sửa, xóa, đổi màu và sắp xếp lựa chọn.
 - Chỉ admin xóa được bug: nút **Xóa bug** trên bảng, chọn từng bug hoặc cả cột. Xóa rồi không khôi phục được.
 - 3 trạng thái: **Chưa fix → Đang fix → Đã fix**. Lịch sử đổi trạng thái và người fix được ghi tự động.

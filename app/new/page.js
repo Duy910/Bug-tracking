@@ -6,14 +6,15 @@ import { useApp } from "../App";
 import OptionPicker from "../OptionPicker";
 import { ImagePicker, Select, assignable } from "../ui";
 import { backend } from "@/lib/backend";
+import { byId, lastProject, optionsIn, switchProject } from "@/lib/config";
 
 export default function NewBug() {
   const { options, members, refresh } = useApp();
   const router = useRouter();
   const [f, setF] = useState(() => {
-    const first = (category) => options.find((o) => o.category === category)?.id || "";
-    // Nền tảng và ưu tiên để trống cho người báo tự chọn.
-    return { project: first("project"), platform: "", type: first("type"), priority: "", assignee: "", description: "" };
+    const projects = optionsIn(options, "project");
+    // Chọn sẵn project đang xem trên bảng, hoặc project duy nhất. Các ô khác để trống, không bắt buộc.
+    return { project: lastProject(options) || (projects.length === 1 ? projects[0].id : ""), platform: "", type: "", priority: "", assignee: "", description: "" };
   });
   const [files, setFiles] = useState([]);
   const [error, setError] = useState("");
@@ -24,14 +25,16 @@ export default function NewBug() {
     e.preventDefault();
     const description = f.description.trim();
     if (!description) return setError("Hãy mô tả bug.");
-    // Lựa chọn có thể vừa bị xóa trong lúc đang điền.
-    if (["project", "platform", "type", "priority"].some((k) => !options.some((o) => o.id === f[k]))) {
-      return setError("Hãy chọn lại project, nền tảng, loại và ưu tiên.");
-    }
+    // Lựa chọn vừa bị xóa trong lúc đang điền thì ô đó đang hiện trống, nên coi như không chọn.
+    const kept = (k) => (byId(options, f[k]) ? f[k] : null);
+    if (!kept("project")) return setError("Hãy chọn project.");
     setBusy(true);
     setError("");
     try {
-      const { id, warning } = await backend.create({ ...f, description, assignee: f.assignee || null }, files);
+      const { id, warning } = await backend.create({
+        project: f.project, platform: kept("platform"), type: kept("type"), priority: kept("priority"),
+        description, assignee: f.assignee || null,
+      }, files);
       await refresh();
       if (warning) sessionStorage.setItem("bt-warning", warning);
       router.push(`/bug?id=${id}`);
@@ -41,13 +44,15 @@ export default function NewBug() {
     }
   }
 
+  const scoped = { project: f.project, disabled: !f.project, empty: f.project ? "Không chọn" : "Chọn project trước" };
   return (
     <>
       <div className="page-head"><h1>Báo bug mới</h1></div>
       <form className="form panel" onSubmit={submit}>
         <div className="row">
-          <OptionPicker category="platform" label="Bug ở nền tảng nào?" empty="Chọn nền tảng" required value={f.platform} onChange={set("platform")} />
-          <OptionPicker category="project" empty="Chọn project" required value={f.project} onChange={set("project")} />
+          <OptionPicker category="project" label="Project (bắt buộc)" empty="Chọn project" required value={f.project}
+            onChange={(id) => setF({ ...f, ...switchProject(options, id, f) })} />
+          <OptionPicker category="platform" label="Bug ở nền tảng nào?" {...scoped} value={f.project && f.platform} onChange={set("platform")} />
         </div>
         <label>
           Mô tả bug <span className="hint">Dòng đầu tiên sẽ là tiêu đề trên bảng.</span>
@@ -56,8 +61,8 @@ export default function NewBug() {
         </label>
         <ImagePicker files={files} onChange={setFiles} />
         <div className="row">
-          <OptionPicker category="type" empty="Chọn loại" required value={f.type} onChange={set("type")} />
-          <OptionPicker category="priority" empty="Chọn mức" required value={f.priority} onChange={set("priority")} />
+          <OptionPicker category="type" {...scoped} value={f.project && f.type} onChange={set("type")} />
+          <OptionPicker category="priority" empty="Không chọn" value={f.priority} onChange={set("priority")} />
           <Select label="Người fix" empty="Chưa ai nhận" value={f.assignee} onChange={set("assignee")} options={assignable(members)} />
         </div>
         {error && <div className="error" role="alert">{error}</div>}

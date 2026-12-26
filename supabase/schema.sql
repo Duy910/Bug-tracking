@@ -17,35 +17,45 @@ create table public.members (
 );
 
 -- Các lựa chọn trong ô Project, Nền tảng, Loại, Ưu tiên. Sửa được ngay trên trang.
+-- Nền tảng và loại thuộc về một project (project_id), xóa project thì mất theo. Ưu tiên dùng chung.
 create table public.options (
   id uuid primary key default gen_random_uuid(),
   category text not null check (category in ('project', 'platform', 'type', 'priority')),
   name text not null check (length(trim(name)) between 1 and 60),
   color text not null default 'gray',
-  sort int not null default 0
+  sort int not null default 0,
+  project_id uuid references public.options (id) on delete cascade,
+  constraint options_scope check ((category in ('platform', 'type')) = (project_id is not null)),
+  constraint options_id_project unique (id, project_id)
 );
-create unique index options_name on public.options (category, lower(trim(name)));
+create unique index options_name on public.options (category, project_id, lower(trim(name))) nulls not distinct;
 
 insert into public.options (category, name, color, sort) values
   ('project', 'mar-orc', 'gray', 1),
+  ('priority', 'Khẩn cấp', 'red', 1), ('priority', 'Cao', 'orange', 2), ('priority', 'Trung bình', 'green', 3), ('priority', 'Thấp', 'gray', 4);
+insert into public.options (category, name, color, sort, project_id)
+select v.*, p.id from public.options p, (values
   ('platform', 'Facebook', 'blue', 1), ('platform', 'Instagram', 'pink', 2), ('platform', 'Threads', 'purple', 3),
   ('platform', 'X', 'black', 4), ('platform', 'TikTok', 'teal', 5),
-  ('type', 'UI/UX', 'gray', 1), ('type', 'Luồng tính năng', 'gray', 2), ('type', 'Yêu cầu thay đổi', 'gray', 3),
-  ('priority', 'Khẩn cấp', 'red', 1), ('priority', 'Cao', 'orange', 2), ('priority', 'Trung bình', 'green', 3), ('priority', 'Thấp', 'gray', 4);
+  ('type', 'UI/UX', 'gray', 1), ('type', 'Luồng tính năng', 'gray', 2), ('type', 'Yêu cầu thay đổi', 'gray', 3)
+) v where p.category = 'project';
 
 create table public.tickets (
   id bigint generated always as identity primary key,
   -- Không có "on delete": lựa chọn đang được bug dùng thì không xóa được.
   project uuid not null references public.options (id),
-  platform uuid not null references public.options (id),
-  type uuid not null references public.options (id),
-  priority uuid not null references public.options (id),
+  platform uuid,
+  type uuid,
+  priority uuid references public.options (id),
   description text not null check (length(trim(description)) between 1 and 10000),
   status text not null default 'chua-fix' check (status in ('chua-fix', 'dang-fix', 'da-fix')),
   assignee uuid references public.members (id) on delete set null,
   reporter uuid default auth.uid() references public.members (id) on delete set null,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  -- Nền tảng và loại có thể bỏ trống, nhưng nếu chọn thì phải thuộc đúng project của bug.
+  constraint tickets_platform_fkey foreign key (platform, project) references public.options (id, project_id),
+  constraint tickets_type_fkey foreign key (type, project) references public.options (id, project_id)
 );
 
 create table public.ticket_images (
@@ -175,7 +185,7 @@ revoke all on public.members, public.options, public.tickets, public.ticket_imag
 grant usage on schema public to authenticated;
 grant select on public.members, public.options, public.tickets, public.ticket_images, public.comments to authenticated;
 grant update (status) on public.members to authenticated;
-grant insert (category, name, color, sort), update (name, color, sort), delete on public.options to authenticated;
+grant insert (id, category, name, color, sort, project_id), update (name, color, sort), delete on public.options to authenticated;
 grant insert (project, platform, type, priority, description, assignee) on public.tickets to authenticated;
 grant update (project, platform, type, priority, description, status, assignee) on public.tickets to authenticated;
 grant delete on public.tickets to authenticated;
